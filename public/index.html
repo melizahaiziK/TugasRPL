@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Pengajuan Beasiswa</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 550px;
+      margin: auto;
+      background: #ffffff;
+      padding: 25px 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    h2 {
+      margin-top: 0;
+      color: #1e3a8a;
+      text-align: center;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: #333;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      box-sizing: border-box;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #1e3a8a;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #162d6b;
+    }
+    .alert {
+      padding: 12px;
+      border-radius: 5px;
+      margin-bottom: 15px;
+      display: none;
+    }
+    .alert-success {
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1px solid #34d399;
+    }
+    .alert-error {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #f87171;
+    }
+    .riwayat {
+      margin-top: 25px;
+      border-top: 1px solid #eee;
+      padding-top: 15px;
+    }
+    .riwayat-item {
+      background: #f9fafb;
+      padding: 10px;
+      border-left: 4px solid #1e3a8a;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Formulir Ajukan Beasiswa</h2>
+
+    <div id="notifikasi" class="alert"></div>
+
+    <form id="formBeasiswa">
+      <div class="form-group">
+        <label for="nim">NIM Mahasiswa</label>
+        <input type="text" id="nim" placeholder="Contoh: 2341720001" />
+      </div>
+
+      <div class="form-group">
+        <label for="nama">Nama Lengkap</label>
+        <input type="text" id="nama" placeholder="Masukkan nama lengkap" />
+      </div>
+
+      <div class="form-group">
+        <label for="ipk">IPK Terakhir</label>
+        <input type="number" step="0.01" id="ipk" placeholder="Contoh: 3.75" />
+      </div>
+
+      <div class="form-group">
+        <label for="jenisBeasiswa">Jenis Beasiswa</label>
+        <select id="jenisBeasiswa">
+          <option value="">-- Pilih Jenis Beasiswa --</option>
+          <option value="Beasiswa Prestasi Akademik">Beasiswa Prestasi Akademik</option>
+          <option value="Beasiswa KIP Kuliah">Beasiswa KIP Kuliah</option>
+          <option value="Beasiswa Bantuan UKT">Beasiswa Bantuan UKT</option>
+        </select>
+      </div>
+
+      <button type="submit">Kirim Pengajuan</button>
+    </form>
+
+    <div class="riwayat">
+      <h3>Daftar Pengajuan Masuk</h3>
+      <div id="listPengajuan">Belum ada pengajuan.</div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('formBeasiswa');
+    const notifikasi = document.getElementById('notifikasi');
+    const listPengajuan = document.getElementById('listPengajuan');
+
+    function tampilkanNotifikasi(pesan, sukses) {
+      notifikasi.textContent = pesan;
+      notifikasi.className = sukses ? 'alert alert-success' : 'alert alert-error';
+      notifikasi.style.display = 'block';
+    }
+
+    async function muatDaftarPengajuan() {
+      const response = await fetch('/api/beasiswa');
+      const hasil = await response.json();
+
+      if (hasil.data.length === 0) {
+        listPengajuan.innerHTML = 'Belum ada pengajuan.';
+        return;
+      }
+
+      listPengajuan.innerHTML = hasil.data
+        .map(
+          (item) => `
+          <div class="riwayat-item">
+            <strong>${item.nama}</strong> (${item.nim})<br/>
+            Beasiswa: ${item.jenisBeasiswa} | IPK: ${item.ipk} | Status: <em>${item.status}</em>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const dataInput = {
+        nim: document.getElementById('nim').value,
+        nama: document.getElementById('nama').value,
+        ipk: document.getElementById('ipk').value,
+        jenisBeasiswa: document.getElementById('jenisBeasiswa').value
+      };
+
+      const response = await fetch('/api/beasiswa/ajukan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dataInput)
+      });
+
+      const hasil = await response.json();
+
+      if (hasil.sukses) {
+        tampilkanNotifikasi(hasil.pesan, true);
+        form.reset();
+        muatDaftarPengajuan();
+      } else {
+        tampilkanNotifikasi(hasil.pesan, false);
+      }
+    });
+
+    muatDaftarPengajuan();
+  </script>
+</body>
+</html>
